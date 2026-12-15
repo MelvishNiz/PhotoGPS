@@ -1,0 +1,33 @@
+# PhotoGPS (Flutter Android)
+
+Aplikasi Android untuk menambahkan stempel GPS ke foto: peta mini bulat, alamat, koordinat, tanggal dan jam.
+Peta memakai OpenStreetMap (tanpa API key).
+
+## Fitur
+- Pilih foto dari galeri atau ambil dengan kamera. Lokasi & tanggal dari EXIF terisi otomatis
+- Pilih lokasi ala Grab/Gojek: pin tetap di tengah, geser peta. Bisa cari tempat atau pakai GPS HP
+- Alamat otomatis dari titik (Nominatim) dan bisa diedit
+- Tanggal & jam bisa diubah, format tanggal bisa dipilih
+- Peta mini jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
+- Simpan JPG ke galeri atau bagikan
+- UI satu layar, pengaturan di bottom sheet (tombol back menutup sheet), light mode saja
+
+## Struktur
+- `lib/state.dart` state aplikasi, EXIF, GPS, ekspor JPG
+- `lib/ui/home_page.dart` layar utama
+- `lib/ui/sheets.dart` bottom sheet Lokasi, Waktu, Tampilan
+- `lib/ui/stamp_painter.dart` gambar stempel (dipakai untuk pratinjau dan ekspor)
+- `lib/services/` Nominatim dan tile peta mini
+
+## Development
+```bash
+flutter pub get
+flutter run
+flutter build apk --release
+```
+
+## Build APK di GitHub
+Setiap push ke `main`, workflow `.github/workflows/build-apk.yml` membangun APK, mengunggahnya sebagai artifact,
+dan membuat GitHub Release berisi `photogps.apk`. Bisa juga dijalankan manual dari tab Actions.
+
+APK ditandatangani dengan debug key (cukup untuk dipasang langsung, belum untuk Play Store).
