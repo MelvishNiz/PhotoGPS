@@ -46,7 +46,7 @@ jobs:
         id: tempsh
         continue-on-error: true
         run: |
-          url=$(curl -sS --fail --retry 3 -F "file=@photogps.apk" https://temp.sh/upload)
+          url=$(curl -sS --fail --retry 6 --retry-delay 15 --retry-all-errors -F "file=@photogps.apk" https://temp.sh/upload)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "APK di temp.sh: $url" >> "$GITHUB_STEP_SUMMARY"
 
