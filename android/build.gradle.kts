@@ -22,3 +22,11 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Lint "vital" untuk release crash di salah satu plugin (image_picker_android,
+// NoSuchMethodError di parser Javadoc lint). Lint tidak dibutuhkan untuk build APK.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) enabled = false
+    }
+}
