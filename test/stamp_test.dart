@@ -1,7 +1,8 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show NavigationDestination;
+import 'package:material_ui/material_ui.dart' show NavigationDestination, BoxFit;
 import 'package:photogps/main.dart';
 import 'package:photogps/ui/stamp_painter.dart';
 
@@ -37,9 +38,21 @@ void main() {
       final pr = ui.PictureRecorder();
       ui.Canvas(pr).drawRect(const ui.Rect.fromLTWH(0, 0, 1080, 1920), ui.Paint()..color = const ui.Color(0xFF6A8CAF));
       final photo = await pr.endRecording().toImage(1080, 1920);
+      // peta mini sintetis: kotak-kotak
+      final mr = ui.PictureRecorder();
+      final mc = ui.Canvas(mr);
+      for (var i = 0; i < 6; i++) {
+        for (var j = 0; j < 6; j++) {
+          mc.drawRect(
+            ui.Rect.fromLTWH(i * 100.0, j * 100.0, 100, 100),
+            ui.Paint()..color = (i + j).isEven ? const ui.Color(0xFF4CAF50) : const ui.Color(0xFFFFEB3B),
+          );
+        }
+      }
+      final mini = await mr.endRecording().toImage(600, 600);
       final d = StampData(
         photo: photo,
-        miniMap: null,
+        miniMap: mini,
         lat: -3.042463,
         lng: 104.73548,
         address: 'Pakjo Ujung, Kec. Ilir Barat I, Kota Palembang, Sumatera Selatan 30259, Indonesia',
@@ -47,15 +60,19 @@ void main() {
         timeText: '16:03',
         sizePct: 100,
         opacityPct: 45,
+        canvas: const ui.Size(1536, 2048),
+        fit: BoxFit.contain,
       );
       final rec = ui.PictureRecorder();
       paintStamp(ui.Canvas(rec), d);
       final out = d.outSize;
       final im = await rec.endRecording().toImage(out.width.toInt(), out.height.toInt());
-      expect(im.width, 1080);
-      expect(im.height, 1920);
+      expect(im.width, 1536);
+      expect(im.height, 2048);
       final png = await im.toByteData(format: ui.ImageByteFormat.png);
       expect(png!.lengthInBytes, greaterThan(0));
+      if (Platform.environment['STAMP_OUT'] != null)
+        File(Platform.environment['STAMP_OUT']!).writeAsBytesSync(png.buffer.asUint8List());
     });
   });
 }

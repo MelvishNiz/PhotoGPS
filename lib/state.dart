@@ -4,6 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:exif/exif.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show BoxFit;
+
+import 'dart:ui' show Size;
+
 import 'package:gal/gal.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image/image.dart' as img;
@@ -30,7 +34,23 @@ class StampState extends ChangeNotifier {
   double sizePct = 100;
   double opacityPct = 45;
 
+  /// Kanvas output tetap; foto menyesuaikan dengan [fit].
+  String ratio = '3:4';
+  BoxFit fit = BoxFit.cover;
+  static const ratios = ['3:4', '9:16', '1:1', '4:3'];
+  static const fits = {BoxFit.cover: 'Cover', BoxFit.contain: 'Contain', BoxFit.fill: 'Fill'};
+
+  Size get canvasSize {
+    const long = 3072.0;
+    final p = ratio.split(':').map(double.parse).toList();
+    final w = p[0], h = p[1];
+    return w >= h ? Size(long, (long * h / w).roundToDouble()) : Size((long * w / h).roundToDouble(), long);
+  }
+
   ui.Image? miniMap;
+
+  /// Panel tampilan inline terbuka.
+  bool styleOpen = false;
   bool busy = false;
 
   /// Pesan singkat untuk SnackBar.
@@ -58,6 +78,8 @@ class StampState extends ChangeNotifier {
           timeText: timeText,
           sizePct: sizePct,
           opacityPct: opacityPct,
+          canvas: canvasSize,
+          fit: fit,
         );
 
   final gallery = GalleryStore();

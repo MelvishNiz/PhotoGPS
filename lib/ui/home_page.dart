@@ -8,18 +8,21 @@ import 'package:share_plus/share_plus.dart';
 import '../state.dart';
 import 'gallery_page.dart';
 import 'sheets.dart';
+import 'style_panel.dart';
 import 'stamp_painter.dart';
 import 'theme.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  /// [state] hanya untuk test.
+  final StampState? state;
+  const HomePage({super.key, this.state});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  final st = StampState();
+  late final st = widget.state ?? StampState();
   late final StreamSubscription<String> _sub;
   int tab = 0;
 
@@ -43,43 +46,52 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     // Back di tab Galeri = kembali ke tab Buat, bukan keluar aplikasi
-    return PopScope(
-      canPop: tab == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => tab = 0);
-      },
-      child: Scaffold(
-        body: IndexedStack(
-          index: tab,
-          children: [
-            CreatePage(st: st, onOpenGallery: () => setState(() => tab = 1)),
-            GalleryPage(st: st),
-          ],
-        ),
-        bottomNavigationBar: ListenableBuilder(
-          listenable: st.gallery,
-          builder: (context, _) => NavigationBar(
-            selectedIndex: tab,
-            onDestinationSelected: (i) => setState(() => tab = i),
-            backgroundColor: Colors.white,
-            indicatorColor: C.brandSoft,
-            height: 68,
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.add_location_alt_outlined),
-                selectedIcon: Icon(Icons.add_location_alt, color: C.brand),
-                label: 'Buat',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: st.gallery.files.isNotEmpty,
-                  label: Text('${st.gallery.files.length}'),
-                  child: const Icon(Icons.photo_library_outlined),
-                ),
-                selectedIcon: const Icon(Icons.photo_library, color: C.brand),
-                label: 'Galeri',
-              ),
+    return ListenableBuilder(
+      listenable: st,
+      builder: (context, _) => PopScope(
+        // back: tutup panel tampilan dulu, lalu dari tab Galeri kembali ke Buat
+        canPop: tab == 0 && !st.styleOpen,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (st.styleOpen && tab == 0) {
+            st.update(() => st.styleOpen = false);
+          } else {
+            setState(() => tab = 0);
+          }
+        },
+        child: Scaffold(
+          body: IndexedStack(
+            index: tab,
+            children: [
+              CreatePage(st: st, onOpenGallery: () => setState(() => tab = 1)),
+              GalleryPage(st: st),
             ],
+          ),
+          bottomNavigationBar: ListenableBuilder(
+            listenable: st.gallery,
+            builder: (context, _) => NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (i) => setState(() => tab = i),
+              backgroundColor: Colors.white,
+              indicatorColor: C.brandSoft,
+              height: 68,
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(Icons.add_location_alt_outlined),
+                  selectedIcon: Icon(Icons.add_location_alt, color: C.brand),
+                  label: 'Buat',
+                ),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: st.gallery.files.isNotEmpty,
+                    label: Text('${st.gallery.files.length}'),
+                    child: const Icon(Icons.photo_library_outlined),
+                  ),
+                  selectedIcon: const Icon(Icons.photo_library, color: C.brand),
+                  label: 'Galeri',
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -109,23 +121,19 @@ class CreatePage extends StatelessWidget {
       showDragHandle: true,
       builder: (c) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: _BigChoice(
-                  icon: Icons.photo_camera_outlined,
-                  label: 'Kamera',
-                  onTap: () => Navigator.pop(c, ImageSource.camera),
-                ),
+              _SourceTile(
+                icon: Icons.photo_camera_outlined,
+                label: 'Ambil dengan kamera',
+                onTap: () => Navigator.pop(c, ImageSource.camera),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _BigChoice(
-                  icon: Icons.photo_outlined,
-                  label: 'Galeri HP',
-                  onTap: () => Navigator.pop(c, ImageSource.gallery),
-                ),
+              _SourceTile(
+                icon: Icons.photo_outlined,
+                label: 'Pilih dari galeri HP',
+                onTap: () => Navigator.pop(c, ImageSource.gallery),
               ),
             ],
           ),
@@ -167,7 +175,13 @@ class CreatePage extends StatelessWidget {
             actions: [
               if (hasPhoto)
                 IconButton(tooltip: 'Ganti foto', onPressed: () => _changePhoto(context), icon: const Icon(Icons.swap_horiz)),
-              IconButton(tooltip: 'Tampilan stempel', onPressed: () => showStyleSheet(context, st), icon: const Icon(Icons.tune)),
+              IconButton(
+                tooltip: 'Tampilan stempel',
+                isSelected: st.styleOpen,
+                onPressed: () => st.update(() => st.styleOpen = !st.styleOpen),
+                icon: const Icon(Icons.tune),
+                selectedIcon: const Icon(Icons.tune, color: C.brand),
+              ),
               const SizedBox(width: 4),
             ],
           ),
@@ -185,8 +199,11 @@ class CreatePage extends StatelessWidget {
                           ),
                   ),
                 ),
-                _InfoCard(st: st),
-                if (hasPhoto)
+                // Pengaturan tampilan inline: pratinjau di atas tetap terlihat & langsung berubah
+                if (st.styleOpen) StylePanel(st: st) else _InfoCard(st: st),
+                if (st.styleOpen)
+                  const SizedBox.shrink()
+                else if (hasPhoto)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: Row(
@@ -417,29 +434,22 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
-class _BigChoice extends StatelessWidget {
+class _SourceTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _BigChoice({required this.icon, required this.label, required this.onTap});
+  const _SourceTile({required this.icon, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: C.bg,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 22),
-        child: Column(
-          children: [
-            Icon(icon, size: 30, color: C.brand),
-            const SizedBox(height: 8),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ],
-        ),
-      ),
+  Widget build(BuildContext context) => ListTile(
+    onTap: onTap,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    leading: Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(12)),
+      child: Icon(icon, color: C.brand),
     ),
+    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
   );
 }

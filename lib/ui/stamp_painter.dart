@@ -13,6 +13,8 @@ class StampData {
   final String timeText;
   final double sizePct; // 60..140
   final double opacityPct; // 15..85
+  final Size canvas; // ukuran output tetap
+  final BoxFit fit; // fill | cover | contain
 
   const StampData({
     required this.photo,
@@ -24,14 +26,11 @@ class StampData {
     required this.timeText,
     required this.sizePct,
     required this.opacityPct,
+    required this.canvas,
+    required this.fit,
   });
 
-  /// Ukuran output (sisi terpanjang maks 4096 px).
-  Size get outSize {
-    final w = photo.width.toDouble(), h = photo.height.toDouble();
-    final sc = math.min(1.0, 4096 / math.max(w, h));
-    return Size((w * sc).roundToDouble(), (h * sc).roundToDouble());
-  }
+  Size get outSize => canvas;
 }
 
 const _shadow = [Shadow(color: Color(0x73000000), blurRadius: 4, offset: Offset(0, 1))];
@@ -111,12 +110,13 @@ void paintStamp(Canvas c, StampData d) {
   final out = d.outSize;
   final W = out.width, H = out.height;
 
-  c.drawImageRect(
-    d.photo,
-    Rect.fromLTWH(0, 0, d.photo.width.toDouble(), d.photo.height.toDouble()),
-    Rect.fromLTWH(0, 0, W, H),
-    Paint()..filterQuality = FilterQuality.high,
-  );
+  // latar (terlihat di mode contain)
+  c.drawRect(Offset.zero & out, Paint()..color = const Color(0xFF111418));
+  final imgSize = Size(d.photo.width.toDouble(), d.photo.height.toDouble());
+  final fs0 = applyBoxFit(d.fit, imgSize, out);
+  final src = Alignment.center.inscribe(fs0.source, Offset.zero & imgSize);
+  final dst = Alignment.center.inscribe(fs0.destination, Offset.zero & out);
+  c.drawImageRect(d.photo, src, dst, Paint()..filterQuality = FilterQuality.high);
 
   final s = math.min(W, H * 1.15) / 1000 * (d.sizePct / 100);
   final m = 26 * s;
@@ -156,7 +156,7 @@ void paintStamp(Canvas c, StampData d) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * s,
   );
-  drawPin(c, center, D * .2);
+  drawPin(c, center, D * .26);
 
   // teks
   final tx = mapX + D + 22 * s, tw = px + pw - 22 * s - tx;

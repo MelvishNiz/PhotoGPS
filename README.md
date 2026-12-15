@@ -8,7 +8,9 @@ Peta memakai OpenStreetMap (tanpa API key).
 - Pilih lokasi ala Grab/Gojek: pin tetap di tengah, geser peta. Bisa cari tempat atau pakai GPS HP
 - Alamat otomatis dari titik (Nominatim) dan bisa diedit
 - Tanggal & jam bisa diubah, format tanggal bisa dipilih
-- Peta mini jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
+- Peta mini bulat jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
+- Kanvas tetap (3:4, 9:16, 1:1, 4:3) dengan foto Cover / Contain / Fill
+- Pengaturan tampilan inline di bawah pratinjau, perubahan langsung terlihat
 - Simpan JPG ke Galeri aplikasi dan galeri HP, atau bagikan
 - Tab Galeri: lihat, bagikan, salin ke galeri HP, dan hapus foto hasil stempel
 - UI satu layar, pengaturan di bottom sheet (tombol back menutup sheet), light mode saja
