@@ -71,9 +71,9 @@ void main() {
       expect(im.height, 2048);
       final png = await im.toByteData(format: ui.ImageByteFormat.png);
       expect(png!.lengthInBytes, greaterThan(0));
-      final out = Platform.environment['STAMP_OUT'];
-      if (out != null) {
-        File(out).writeAsBytesSync(png.buffer.asUint8List());
+      final outPath = Platform.environment['STAMP_OUT'];
+      if (outPath != null) {
+        File(outPath).writeAsBytesSync(png.buffer.asUint8List());
       }
     });
   });

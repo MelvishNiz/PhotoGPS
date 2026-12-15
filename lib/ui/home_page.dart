@@ -47,7 +47,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     // Back di tab Galeri = kembali ke tab Buat, bukan keluar aplikasi
     return ListenableBuilder(
-      listenable: st,
+      listenable: Listenable.merge([st, st.gallery]),
       builder: (context, _) => PopScope(
         // back: tutup panel tampilan dulu, lalu dari tab Galeri kembali ke Buat
         canPop: tab == 0 && !st.styleOpen,

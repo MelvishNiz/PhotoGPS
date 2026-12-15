@@ -12,7 +12,7 @@ Peta memakai OpenStreetMap (tanpa API key).
 - Kanvas tetap (3:4, 9:16, 1:1, 4:3) dengan foto Cover / Contain / Fill
 - Pengaturan tampilan inline di bawah pratinjau, perubahan langsung terlihat
 - Simpan JPG ke Galeri aplikasi dan galeri HP, atau bagikan
-- Tab Galeri: lihat, bagikan, salin ke galeri HP, dan hapus foto hasil stempel
+- Tab Galeri: foto dikelompokkan per tanggal (Hari ini, Kemarin, …), tekan lama untuk pilih banyak lalu hapus/bagikan sekaligus; lihat layar penuh, salin ke galeri HP
 - UI satu layar, pengaturan di bottom sheet (tombol back menutup sheet), light mode saja
 
 ## Struktur
