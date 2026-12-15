@@ -1,17 +1,34 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show NavigationDestination;
 import 'package:photogps/main.dart';
 import 'package:photogps/ui/stamp_painter.dart';
 
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('app starts', (tester) async {
+    tester.view.physicalSize = const ui.Size(412 * 2.625, 915 * 2.625);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const PhotoGpsApp());
-    expect(find.text('GPS Stamp Foto'), findsOneWidget);
-    expect(find.text('Lokasi'), findsOneWidget);
-    await tester.tap(find.text('Waktu'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(find.text('PhotoGPS'), findsOneWidget);
+    expect(find.text('Stempel lokasi ke foto'), findsOneWidget);
+    await tester.tap(find.text('Ketuk untuk ubah tanggal & jam'));
+    await settle(tester);
     expect(find.text('Tanggal & jam'), findsOneWidget);
+    await tester.tap(find.text('Selesai'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Galeri'));
+    await settle(tester);
+    // judul AppBar Galeri + label navigasi (path_provider tidak tersedia di test)
+    expect(find.text('Galeri'), findsNWidgets(2));
   });
 
   testWidgets('render stamp', (tester) async {

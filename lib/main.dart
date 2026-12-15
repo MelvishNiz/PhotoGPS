@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ui/home_page.dart';
+import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -9,29 +10,35 @@ void main() {
   runApp(const PhotoGpsApp());
 }
 
-const brand = Color(0xFFE8452C);
-
 class PhotoGpsApp extends StatelessWidget {
   const PhotoGpsApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: Brightness.light, primary: brand);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: C.brand,
+      brightness: Brightness.light,
+      primary: C.brand,
+      surface: Colors.white,
+    );
     return MaterialApp(
-      title: 'GPS Stamp Foto',
+      title: 'PhotoGPS',
       debugShowCheckedModeBanner: false,
       // Light mode saja
       themeMode: ThemeMode.light,
       theme: ThemeData(
         colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFFF3F5F7),
+        scaffoldBackgroundColor: C.bg,
+        dividerColor: C.line,
+        snackBarTheme: const SnackBarThemeData(backgroundColor: C.ink),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
+          backgroundColor: C.bg,
+          surfaceTintColor: C.bg,
+          foregroundColor: C.ink,
           elevation: 0,
           scrolledUnderElevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: Colors.white,
+            statusBarColor: C.bg,
             statusBarIconBrightness: Brightness.dark,
             systemNavigationBarColor: Colors.white,
             systemNavigationBarIconBrightness: Brightness.dark,
@@ -44,7 +51,7 @@ class PhotoGpsApp extends StatelessWidget {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE1E6EA)),
+            borderSide: const BorderSide(color: C.line),
           ),
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         ),

@@ -9,13 +9,16 @@ Peta memakai OpenStreetMap (tanpa API key).
 - Alamat otomatis dari titik (Nominatim) dan bisa diedit
 - Tanggal & jam bisa diubah, format tanggal bisa dipilih
 - Peta mini jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
-- Simpan JPG ke galeri atau bagikan
+- Simpan JPG ke Galeri aplikasi dan galeri HP, atau bagikan
+- Tab Galeri: lihat, bagikan, salin ke galeri HP, dan hapus foto hasil stempel
 - UI satu layar, pengaturan di bottom sheet (tombol back menutup sheet), light mode saja
 
 ## Struktur
 - `lib/state.dart` state aplikasi, EXIF, GPS, ekspor JPG
 - `lib/ui/home_page.dart` layar utama
 - `lib/ui/sheets.dart` bottom sheet Lokasi, Waktu, Tampilan
+- `lib/ui/gallery_page.dart` galeri foto hasil stempel
+- `assets/icon/` logo (SVG + PNG) dan sumber launcher icon (`dart run flutter_launcher_icons`)
 - `lib/ui/stamp_painter.dart` gambar stempel (dipakai untuk pratinjau dan ekspor)
 - `lib/services/` Nominatim dan tile peta mini
 
@@ -28,6 +31,7 @@ flutter build apk --release
 
 ## Build APK di GitHub
 Setiap push ke `main`, workflow `.github/workflows/build-apk.yml` membangun APK, mengunggahnya sebagai artifact,
-dan membuat GitHub Release berisi `photogps.apk`. Bisa juga dijalankan manual dari tab Actions.
+membuat GitHub Release berisi `photogps.apk`, dan mengunggah APK ke temp.sh
+(link ada di catatan release dan ringkasan job, berlaku beberapa hari). Bisa juga dijalankan manual dari tab Actions.
 
 APK ditandatangani dengan debug key (cukup untuk dipasang langsung, belum untuk Play Store).

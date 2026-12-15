@@ -55,12 +55,7 @@ Future<String> reverseGeocode(double lat, double lng) async {
 }
 
 Future<List<Place>> searchPlace(String q) async {
-  final uri = Uri.https(_base, '/search', {
-    'format': 'jsonv2',
-    'limit': '6',
-    'accept-language': 'id',
-    'q': q,
-  });
+  final uri = Uri.https(_base, '/search', {'format': 'jsonv2', 'limit': '6', 'accept-language': 'id', 'q': q});
   final r = await http.get(uri, headers: {'User-Agent': userAgent}).timeout(const Duration(seconds: 15));
   final list = jsonDecode(r.body) as List;
   return [

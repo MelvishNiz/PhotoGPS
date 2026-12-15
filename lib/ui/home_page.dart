@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../state.dart';
+import 'gallery_page.dart';
 import 'sheets.dart';
 import 'stamp_painter.dart';
+import 'theme.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,6 +21,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final st = StampState();
   late final StreamSubscription<String> _sub;
+  int tab = 0;
 
   @override
   void initState() {
@@ -36,36 +40,99 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<void> _pick(ImageSource src) async {
+  @override
+  Widget build(BuildContext context) {
+    // Back di tab Galeri = kembali ke tab Buat, bukan keluar aplikasi
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => tab = 0);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: tab,
+          children: [
+            CreatePage(st: st, onOpenGallery: () => setState(() => tab = 1)),
+            GalleryPage(st: st),
+          ],
+        ),
+        bottomNavigationBar: ListenableBuilder(
+          listenable: st.gallery,
+          builder: (context, _) => NavigationBar(
+            selectedIndex: tab,
+            onDestinationSelected: (i) => setState(() => tab = i),
+            backgroundColor: Colors.white,
+            indicatorColor: C.brandSoft,
+            height: 68,
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.add_location_alt_outlined),
+                selectedIcon: Icon(Icons.add_location_alt, color: C.brand),
+                label: 'Buat',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: st.gallery.files.isNotEmpty,
+                  label: Text('${st.gallery.files.length}'),
+                  child: const Icon(Icons.photo_library_outlined),
+                ),
+                selectedIcon: const Icon(Icons.photo_library, color: C.brand),
+                label: 'Galeri',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* =================== Tab Buat =================== */
+
+class CreatePage extends StatelessWidget {
+  final StampState st;
+  final VoidCallback onOpenGallery;
+  const CreatePage({super.key, required this.st, required this.onOpenGallery});
+
+  Future<void> _pick(BuildContext context, ImageSource src) async {
     try {
       final f = await ImagePicker().pickImage(source: src, requestFullMetadata: true);
       if (f != null) await st.loadPhoto(f.path, f.name);
-    } catch (e) {
+    } catch (_) {
       st.toast('Gagal membuka foto.');
     }
   }
 
-  Future<void> _choosePhoto() async {
+  Future<void> _changePhoto(BuildContext context) async {
     final src = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Pilih dari galeri'),
-            onTap: () => Navigator.pop(c, ImageSource.gallery),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: _BigChoice(
+                  icon: Icons.photo_camera_outlined,
+                  label: 'Kamera',
+                  onTap: () => Navigator.pop(c, ImageSource.camera),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _BigChoice(
+                  icon: Icons.photo_outlined,
+                  label: 'Galeri HP',
+                  onTap: () => Navigator.pop(c, ImageSource.gallery),
+                ),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Ambil foto dengan kamera'),
-            onTap: () => Navigator.pop(c, ImageSource.camera),
-          ),
-          const SizedBox(height: 8),
-        ]),
+        ),
       ),
     );
-    if (src != null) await _pick(src);
+    if (src != null && context.mounted) await _pick(context, src);
   }
 
   Future<void> _share() async {
@@ -74,7 +141,7 @@ class _HomePageState extends State<HomePage> {
     try {
       final path = await st.exportFile();
       await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'image/jpeg')]));
-    } catch (e) {
+    } catch (_) {
       st.toast('Gagal membagikan foto.');
     } finally {
       st.setBusy(false);
@@ -85,125 +152,159 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: st,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          titleSpacing: 16,
-          title: const Row(children: [
-            _Logo(),
-            SizedBox(width: 10),
-            Text('GPS Stamp Foto', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-          ]),
-          bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1)),
-        ),
-        body: Column(children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: st.photo == null ? _EmptyPhoto(onTap: _choosePhoto) : _Preview(st: st),
+      builder: (context, _) {
+        final hasPhoto = st.photo != null;
+        return Scaffold(
+          appBar: AppBar(
+            titleSpacing: 16,
+            title: Row(
+              children: [
+                ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/logo.png', width: 32, height: 32)),
+                const SizedBox(width: 10),
+                const Text('PhotoGPS', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: -.3)),
+              ],
             ),
+            actions: [
+              if (hasPhoto)
+                IconButton(tooltip: 'Ganti foto', onPressed: () => _changePhoto(context), icon: const Icon(Icons.swap_horiz)),
+              IconButton(tooltip: 'Tampilan stempel', onPressed: () => showStyleSheet(context, st), icon: const Icon(Icons.tune)),
+              const SizedBox(width: 4),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: Row(children: [
-              _Tile(icon: Icons.place, label: 'Lokasi', value: st.address.split(',').take(2).join(',').trim(),
-                  onTap: () => showLocationSheet(context, st)),
-              const SizedBox(width: 8),
-              _Tile(icon: Icons.schedule, label: 'Waktu', value: '${st.dateText} · ${st.timeText}',
-                  onTap: () => showTimeSheet(context, st)),
-              const SizedBox(width: 8),
-              _Tile(icon: Icons.palette_outlined, label: 'Tampilan', value: st.mapStyle == 'sat' ? 'Satelit' : 'Jalan',
-                  onTap: () => showStyleSheet(context, st)),
-            ]),
-          ),
-        ]),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE1E6EA)))),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: st.photo == null
-                  ? SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: _choosePhoto,
-                        icon: const Icon(Icons.add_a_photo_outlined),
-                        label: const Text('Pilih foto', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      ),
-                    )
-                  : Row(children: [
-                      SizedBox(
-                        height: 52,
-                        child: OutlinedButton(onPressed: st.busy ? null : _choosePhoto, child: const Text('Ganti')),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        height: 52,
-                        width: 52,
-                        child: IconButton.outlined(
-                          tooltip: 'Bagikan',
-                          onPressed: st.busy ? null : _share,
-                          icon: const Icon(Icons.share_outlined),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: FilledButton.icon(
-                            onPressed: st.busy ? null : st.saveToGallery,
-                            icon: st.busy
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Icon(Icons.download),
-                            label: const Text('Simpan JPG', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: hasPhoto
+                        ? _Preview(st: st)
+                        : _EmptyState(
+                            onCamera: () => _pick(context, ImageSource.camera),
+                            onGallery: () => _pick(context, ImageSource.gallery),
+                          ),
+                  ),
+                ),
+                _InfoCard(st: st),
+                if (hasPhoto)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: IconButton.filledTonal(
+                            tooltip: 'Bagikan',
+                            onPressed: st.busy ? null : _share,
+                            icon: const Icon(Icons.ios_share),
                           ),
                         ),
-                      ),
-                    ]),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: SizedBox(
+                            height: 56,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              ),
+                              onPressed: st.busy
+                                  ? null
+                                  : () async {
+                                      HapticFeedback.lightImpact();
+                                      await st.save();
+                                    },
+                              icon: st.busy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.check_rounded),
+                              label: const Text('Simpan foto', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  const SizedBox(height: 12),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onCamera, onGallery;
+  const _EmptyState({required this.onCamera, required this.onGallery});
+
   @override
   Widget build(BuildContext context) => Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(color: const Color(0xFFFDEAE6), borderRadius: BorderRadius.circular(10)),
-        child: const Icon(Icons.location_on, color: Color(0xFFE8452C), size: 20),
-      );
-}
-
-class _EmptyPhoto extends StatelessWidget {
-  final VoidCallback onTap;
-  const _EmptyPhoto({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFCFD6DC), width: 1.5),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: C.line),
+    ),
+    padding: const EdgeInsets.all(24),
+    child: Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(color: C.brandSoft, shape: BoxShape.circle),
+              child: const Icon(Icons.add_location_alt_rounded, size: 48, color: C.brand),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Stempel lokasi ke foto',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.ink),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Ambil atau pilih foto, lalu atur lokasi\ndan waktu di bawah.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: C.mute, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: onCamera,
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Kamera', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: SizedBox(
+                    height: 52,
+                    child: FilledButton.tonalIcon(
+                      onPressed: onGallery,
+                      icon: const Icon(Icons.photo_outlined),
+                      label: const Text('Galeri', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: const Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.add_a_photo_outlined, size: 48, color: Color(0xFF66737F)),
-              SizedBox(height: 8),
-              Text('Pilih foto', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              SizedBox(height: 2),
-              Text('Lokasi & tanggal dari foto terisi otomatis', style: TextStyle(color: Color(0xFF66737F))),
-            ]),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 class _Preview extends StatelessWidget {
@@ -214,12 +315,15 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = st.stampData!;
     final out = d.outSize;
-    return Container(
-      decoration: BoxDecoration(color: const Color(0xFF1B2128), borderRadius: BorderRadius.circular(14)),
-      clipBehavior: Clip.antiAlias,
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: out.width / out.height,
+    return Center(
+      child: AspectRatio(
+        aspectRatio: out.width / out.height,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 6))],
+          ),
+          clipBehavior: Clip.antiAlias,
           child: RepaintBoundary(child: CustomPaint(painter: StampPainter(d))),
         ),
       ),
@@ -227,34 +331,115 @@ class _Preview extends StatelessWidget {
   }
 }
 
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final String label, value;
-  final VoidCallback onTap;
-  const _Tile({required this.icon, required this.label, required this.value, required this.onTap});
+/// Ringkasan lokasi & waktu. Ketuk untuk mengubah.
+class _InfoCard extends StatelessWidget {
+  final StampState st;
+  const _InfoCard({required this.st});
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE1E6EA)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: C.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          _InfoRow(
+            icon: Icons.place_rounded,
+            color: C.brand,
+            title: st.address.isEmpty ? 'Pilih lokasi' : st.address,
+            subtitle: '${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}',
+            onTap: () => showLocationSheet(context, st),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(icon, size: 18, color: const Color(0xFFE8452C)),
-                const SizedBox(height: 4),
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF66737F))),
-                Text(value.isEmpty ? '-' : value,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              ]),
+          const Divider(height: 1, indent: 68),
+          _InfoRow(
+            icon: Icons.schedule_rounded,
+            color: C.blue,
+            title: '${st.dateText}  ·  ${st.timeText}',
+            subtitle: 'Ketuk untuk ubah tanggal & jam',
+            onTap: () => showTimeSheet(context, st),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title, subtitle;
+  final VoidCallback onTap;
+  const _InfoRow({required this.icon, required this.color, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, color: C.mute),
+                ),
+              ],
             ),
           ),
+          const Icon(Icons.chevron_right_rounded, color: C.mute),
+        ],
+      ),
+    ),
+  );
+}
+
+class _BigChoice extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _BigChoice({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: C.bg,
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 22),
+        child: Column(
+          children: [
+            Icon(icon, size: 30, color: C.brand),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

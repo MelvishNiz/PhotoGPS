@@ -18,10 +18,7 @@ Future<ui.Image?> _tile(String style, int z, int x, int y) {
   final key = '$style/$z/$x/$y';
   return _cache.putIfAbsent(key, () async {
     try {
-      final url = (style == 'sat' ? satUrl : osmUrl)
-          .replaceAll('{z}', '$z')
-          .replaceAll('{x}', '$x')
-          .replaceAll('{y}', '$y');
+      final url = (style == 'sat' ? satUrl : osmUrl).replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
       final r = await http.get(Uri.parse(url), headers: {'User-Agent': userAgent}).timeout(const Duration(seconds: 15));
       if (r.statusCode != 200) throw Exception('tile ${r.statusCode}');
       final codec = await ui.instantiateImageCodec(Uint8List.fromList(r.bodyBytes));
@@ -65,8 +62,10 @@ Future<MiniMap> renderMiniMap({
 
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec);
-  c.drawRect(ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-      ui.Paint()..color = style == 'sat' ? const ui.Color(0xFF2D3A2A) : const ui.Color(0xFFE8E4DC));
+  c.drawRect(
+    ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+    ui.Paint()..color = style == 'sat' ? const ui.Color(0xFF2D3A2A) : const ui.Color(0xFFE8E4DC),
+  );
   var missing = false;
   final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
   for (final (im, tx, ty) in tiles) {

@@ -10,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'services/gallery.dart';
 import 'services/geo.dart';
 import 'services/tiles.dart';
 import 'ui/stamp_painter.dart';
@@ -59,8 +60,11 @@ class StampState extends ChangeNotifier {
           opacityPct: opacityPct,
         );
 
+  final gallery = GalleryStore();
+
   StampState() {
     _refreshMiniMap();
+    gallery.load();
   }
 
   void update(VoidCallback fn) {
@@ -126,13 +130,13 @@ class StampState extends ChangeNotifier {
   }
 
   void setMapStyle(String v) => update(() {
-        mapStyle = v;
-        _scheduleMiniMap();
-      });
+    mapStyle = v;
+    _scheduleMiniMap();
+  });
   void setZoom(int v) => update(() {
-        zoom = v;
-        _scheduleMiniMap();
-      });
+    zoom = v;
+    _scheduleMiniMap();
+  });
 
   Future<void> _refreshMiniMap() async {
     final my = ++_mapSeq;
@@ -140,7 +144,7 @@ class StampState extends ChangeNotifier {
     if (my != _mapSeq) return;
     miniMap = r.image;
     notifyListeners();
-    if (r.missing) toast('Sebagian peta mini gagal dimuat. Cek internet atau ganti zoom.');
+    if (r.missing && photo != null) toast('Sebagian peta mini gagal dimuat. Cek internet atau ganti zoom.');
   }
 
   /* ---------- foto ---------- */
@@ -197,11 +201,28 @@ class StampState extends ChangeNotifier {
     return compute(_encodeJpg, (raw!.buffer.asUint8List(), out.width.toInt(), out.height.toInt()));
   }
 
-  Future<void> saveToGallery() => _export((bytes) async {
-        if (!await Gal.hasPermission()) await Gal.requestPermission();
-        await Gal.putImageBytes(bytes, name: '${fileName}_gps_${DateTime.now().millisecondsSinceEpoch}');
-        toast('Tersimpan di galeri.');
-      });
+  /// Simpan ke galeri aplikasi + galeri HP.
+  Future<void> save() => _export((bytes) async {
+    await gallery.add(bytes, '${fileName}_gps');
+    try {
+      if (!await Gal.hasPermission()) await Gal.requestPermission();
+      await Gal.putImageBytes(bytes, name: '${fileName}_gps_${DateTime.now().millisecondsSinceEpoch}');
+      toast('Tersimpan di Galeri aplikasi dan galeri HP.');
+    } catch (_) {
+      toast('Tersimpan di Galeri aplikasi.');
+    }
+  });
+
+  /// Salin foto dari galeri aplikasi ke galeri HP.
+  Future<void> copyToDevice(File f) async {
+    try {
+      if (!await Gal.hasPermission()) await Gal.requestPermission();
+      await Gal.putImage(f.path);
+      toast('Disalin ke galeri HP.');
+    } catch (_) {
+      toast('Gagal menyalin ke galeri HP.');
+    }
+  }
 
   Future<String> exportFile() async {
     final bytes = await renderJpg();

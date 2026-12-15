@@ -50,12 +50,18 @@ TextPainter _text(String s, double fs, {double? maxW, TextAlign align = TextAlig
 }
 
 void _calIcon(Canvas c, double x, double y, double s) {
-  c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y + s * .12, s, s * .88), Radius.circular(s * .14)),
-      Paint()..color = const Color(0xFFF2B632));
   c.drawRRect(
-      RRect.fromRectAndCorners(Rect.fromLTWH(x, y + s * .12, s, s * .28),
-          topLeft: Radius.circular(s * .14), topRight: Radius.circular(s * .14)),
-      Paint()..color = const Color(0xFFE8452C));
+    RRect.fromRectAndRadius(Rect.fromLTWH(x, y + s * .12, s, s * .88), Radius.circular(s * .14)),
+    Paint()..color = const Color(0xFFF2B632),
+  );
+  c.drawRRect(
+    RRect.fromRectAndCorners(
+      Rect.fromLTWH(x, y + s * .12, s, s * .28),
+      topLeft: Radius.circular(s * .14),
+      topRight: Radius.circular(s * .14),
+    ),
+    Paint()..color = const Color(0xFFE8452C),
+  );
   final w = Paint()..color = Colors.white;
   for (var i = 0; i < 3; i++) {
     for (var j = 0; j < 2; j++) {
@@ -90,11 +96,12 @@ void drawPin(Canvas c, Offset tip, double h) {
     ..close();
   c.drawPath(path, Paint()..color = const Color(0xFFE8452C));
   c.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = h * .07);
+    path,
+    Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * .07,
+  );
   c.drawCircle(Offset(0, w / 2), w * .18, Paint()..color = Colors.white);
   c.restore();
 }
@@ -119,8 +126,10 @@ void paintStamp(Canvas c, StampData d) {
   final mapX = px + 22 * s, mapY = py + (ph - D) / 2;
 
   // panel
-  c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(px, py, pw, ph), Radius.circular(30 * s)),
-      Paint()..color = Color.fromRGBO(20, 22, 26, d.opacityPct / 100));
+  c.drawRRect(
+    RRect.fromRectAndRadius(Rect.fromLTWH(px, py, pw, ph), Radius.circular(30 * s)),
+    Paint()..color = Color.fromRGBO(20, 22, 26, d.opacityPct / 100),
+  );
 
   // peta mini bulat
   final center = Offset(mapX + D / 2, mapY + D / 2);
@@ -129,19 +138,24 @@ void paintStamp(Canvas c, StampData d) {
   final mapRect = Rect.fromLTWH(mapX, mapY, D, D);
   if (d.miniMap != null) {
     final mm = d.miniMap!;
-    c.drawImageRect(mm, Rect.fromLTWH(0, 0, mm.width.toDouble(), mm.height.toDouble()), mapRect,
-        Paint()..filterQuality = FilterQuality.medium);
+    c.drawImageRect(
+      mm,
+      Rect.fromLTWH(0, 0, mm.width.toDouble(), mm.height.toDouble()),
+      mapRect,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
   } else {
     c.drawRect(mapRect, Paint()..color = const Color(0xFFE8E4DC));
   }
   c.restore();
   c.drawCircle(
-      center,
-      D / 2,
-      Paint()
-        ..color = const Color(0xD9FFFFFF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3 * s);
+    center,
+    D / 2,
+    Paint()
+      ..color = const Color(0xD9FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3 * s,
+  );
   drawPin(c, center, D * .2);
 
   // teks
