@@ -34,6 +34,7 @@ flutter build apk --release
 
 ## Build APK di GitHub
 Setiap push ke `main`, workflow `.github/workflows/build-apk.yml` membangun APK, mengunggahnya sebagai artifact,
-dan membuat GitHub Release berisi `photogps.apk`. Bisa juga dijalankan manual dari tab Actions.
+dan membuat GitHub Release berisi `photogps.apk` (arm64, untuk hampir semua HP)
+dan `photogps-armv7.apk` (HP lama 32-bit). APK dipisah per arsitektur supaya ukurannya kecil. Bisa juga dijalankan manual dari tab Actions.
 
 APK ditandatangani dengan debug key (cukup untuk dipasang langsung, belum untuk Play Store).
