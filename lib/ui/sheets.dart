@@ -345,19 +345,57 @@ class _LocationSheetState extends State<_LocationSheet> {
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: TextButton.icon(
-                  onPressed: _manualCoords,
-                  icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                  label: Text(
-                    st.hasLocation
-                        ? 'Koordinat: ${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}'
-                        : 'Geser peta lalu tekan Selesai',
+            Padding(
+              padding: const EdgeInsets.only(left: 8, right: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _manualCoords,
+                        icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                        label: Text(
+                          st.hasLocation
+                              ? '${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}'
+                              : 'Geser peta lalu tekan Selesai',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  if (st.hasLocation)
+                    st.isAtDefault
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.bookmark, size: 18, color: Color(0xFF1E8E3E)),
+                                SizedBox(width: 4),
+                                Text('Default', style: TextStyle(color: Color(0xFF1E8E3E), fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                          )
+                        : TextButton.icon(
+                            onPressed: st.saveAsDefault,
+                            icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                            label: const Text('Jadikan default'),
+                          ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Opsi lokasi default',
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (v) {
+                      if (v == 'use') st.useDefault();
+                      if (v == 'reset') st.resetDefault();
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'use', child: Text('Pakai lokasi default')),
+                      if (st.hasCustomDefault)
+                        const PopupMenuItem(value: 'reset', child: Text('Kembalikan default bawaan')),
+                    ],
+                  ),
+                ],
               ),
             ),
             // GPS mati & belum memilih: Selesai = pakai titik tengah peta

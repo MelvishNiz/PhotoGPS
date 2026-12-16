@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,13 +25,28 @@ class StampState extends ChangeNotifier {
   ui.Image? photo;
   String fileName = 'foto';
 
-  // Lokasi default (permintaan pengguna). GPS tidak dipakai otomatis;
-  // ganti lewat peta, tombol GPS, atau EXIF foto.
-  double lat = -3.042463;
-  double lng = 104.735480;
-  String address =
-      'Jl.Putri Dayang Rindu No.1017, Keramasan, Kec. Kertapati, Kota Palembang, Sumatera Selatan 30259, Indonesia, '
+  // Lokasi default bawaan, dipakai selama pengguna belum menyimpan default
+  // sendiri. GPS tidak dipakai otomatis; ganti lewat peta, tombol GPS, atau
+  // EXIF foto.
+  static const fallbackLat = -3.042463;
+  static const fallbackLng = 104.735480;
+  static const fallbackAddress =
+      'Jl. Putri Dayang Rindu No.1017, Keramasan, Kec. Kertapati, Kota Palembang, Sumatera Selatan 30259, Indonesia, '
       'Kecamatan Kertapati, Sumatera Selatan 30259, Indonesia';
+
+  double lat = fallbackLat;
+  double lng = fallbackLng;
+  String address = fallbackAddress;
+
+  /// Lokasi default yang sedang berlaku (simpanan pengguna atau bawaan).
+  double defLat = fallbackLat;
+  double defLng = fallbackLng;
+  String defAddress = fallbackAddress;
+  bool hasCustomDefault = false;
+  bool _touched = false;
+
+  bool get isAtDefault =>
+      (lat - defLat).abs() < 1e-7 && (lng - defLng).abs() < 1e-7 && address == defAddress;
 
   /// true kalau ada lokasi (default sudah terisi).
   bool hasLocation = true;
@@ -98,6 +114,80 @@ class StampState extends ChangeNotifier {
   StampState() {
     _refreshMiniMap();
     gallery.load();
+    _loadDefault();
+  }
+
+  /* ---------- lokasi default ---------- */
+  Future<File> _defFile() async {
+    final base = await getApplicationDocumentsDirectory();
+    return File('${base.path}/default_location.json');
+  }
+
+  Future<void> _loadDefault() async {
+    try {
+      final f = await _defFile();
+      if (!await f.exists()) return;
+      final m = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      defLat = (m['lat'] as num).toDouble();
+      defLng = (m['lng'] as num).toDouble();
+      defAddress = m['address'] as String;
+      hasCustomDefault = true;
+      // Jangan timpa lokasi yang sudah dipilih / diambil dari foto.
+      if (!_touched) _applyDefault();
+      notifyListeners();
+    } catch (_) {
+      // file rusak atau penyimpanan tidak tersedia: tetap pakai bawaan
+    }
+  }
+
+  void _applyDefault() {
+    _geoTimer?.cancel();
+    _geoSeq++;
+    lat = defLat;
+    lng = defLng;
+    address = defAddress;
+    hasLocation = true;
+    moveRequests.add((lat, lng));
+    _scheduleMiniMap();
+  }
+
+  /// Simpan lokasi sekarang sebagai default saat aplikasi dibuka.
+  Future<void> saveAsDefault() async {
+    defLat = lat;
+    defLng = lng;
+    defAddress = address;
+    hasCustomDefault = true;
+    notifyListeners();
+    try {
+      final f = await _defFile();
+      await f.writeAsString(jsonEncode({'lat': lat, 'lng': lng, 'address': address}));
+      toast('Lokasi ini jadi default');
+    } catch (_) {
+      toast('Gagal menyimpan lokasi default');
+    }
+  }
+
+  /// Pindah ke lokasi default.
+  void useDefault() {
+    _touched = true;
+    _applyDefault();
+    notifyListeners();
+  }
+
+  /// Hapus default simpanan, kembali ke alamat bawaan.
+  Future<void> resetDefault() async {
+    defLat = fallbackLat;
+    defLng = fallbackLng;
+    defAddress = fallbackAddress;
+    hasCustomDefault = false;
+    _touched = true;
+    _applyDefault();
+    notifyListeners();
+    try {
+      final f = await _defFile();
+      if (await f.exists()) await f.delete();
+      toast('Default dikembalikan ke alamat bawaan');
+    } catch (_) {}
   }
 
   void update(VoidCallback fn) {
@@ -113,6 +203,7 @@ class StampState extends ChangeNotifier {
     lat = a;
     lng = b;
     hasLocation = true;
+    _touched = true;
     if (!fromMap) moveRequests.add((a, b));
     notifyListeners();
     _scheduleMiniMap();
