@@ -29,6 +29,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.state == null) st.initLocation();
     _sub = st.messages.stream.listen((m) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -145,6 +146,10 @@ class CreatePage extends StatelessWidget {
 
   Future<void> _share() async {
     if (st.photo == null || st.busy) return;
+    if (!st.hasLocation) {
+      st.toast('Pilih lokasi dulu.');
+      return;
+    }
     st.setBusy(true);
     try {
       final path = await st.exportFile();
@@ -229,6 +234,11 @@ class CreatePage extends StatelessWidget {
                                   ? null
                                   : () async {
                                       HapticFeedback.lightImpact();
+                                      if (!st.hasLocation) {
+                                        st.toast('Pilih lokasi dulu.');
+                                        await showLocationSheet(context, st);
+                                        return;
+                                      }
                                       await st.save();
                                     },
                               icon: st.busy
@@ -368,8 +378,14 @@ class _InfoCard extends StatelessWidget {
           _InfoRow(
             icon: Icons.place_rounded,
             color: C.brand,
-            title: st.address.isEmpty ? 'Pilih lokasi' : st.address,
-            subtitle: '${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}',
+            title: st.locating
+                ? 'Mencari lokasi GPS…'
+                : !st.hasLocation
+                ? 'Pilih lokasi'
+                : (st.address.isEmpty ? 'Mengambil alamat…' : st.address),
+            subtitle: st.hasLocation
+                ? '${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}'
+                : (st.locating ? 'Tunggu sebentar' : 'GPS tidak aktif. Ketuk untuk pilih di peta'),
             onTap: () => showLocationSheet(context, st),
           ),
           const Divider(height: 1, indent: 68),

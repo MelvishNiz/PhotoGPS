@@ -23,7 +23,7 @@ Widget _header(BuildContext context, String title) => Padding(
   ),
 );
 
-Widget _doneButton(BuildContext context) => SafeArea(
+Widget _doneButton(BuildContext context, {VoidCallback? onDone}) => SafeArea(
   top: false,
   child: Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -31,7 +31,10 @@ Widget _doneButton(BuildContext context) => SafeArea(
       width: double.infinity,
       height: 52,
       child: FilledButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: () {
+          onDone?.call();
+          Navigator.pop(context);
+        },
         child: const Text('Selesai', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       ),
     ),
@@ -349,11 +352,24 @@ class _LocationSheetState extends State<_LocationSheet> {
                 child: TextButton.icon(
                   onPressed: _manualCoords,
                   icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                  label: Text('Koordinat: ${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}'),
+                  label: Text(
+                    st.hasLocation
+                        ? 'Koordinat: ${st.lat.toStringAsFixed(6)}, ${st.lng.toStringAsFixed(6)}'
+                        : 'Geser peta lalu tekan Selesai',
+                  ),
                 ),
               ),
             ),
-            _doneButton(context),
+            // GPS mati & belum memilih: Selesai = pakai titik tengah peta
+            _doneButton(
+              context,
+              onDone: () {
+                if (!st.hasLocation) {
+                  final c = map.camera.center;
+                  st.setPos(c.latitude, c.longitude, fromMap: true);
+                }
+              },
+            ),
           ],
         ),
       ),

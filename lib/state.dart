@@ -24,9 +24,16 @@ class StampState extends ChangeNotifier {
   ui.Image? photo;
   String fileName = 'foto';
 
+  // Titik awal peta saja; belum dianggap lokasi terpilih (hasLocation).
   double lat = -3.042463;
   double lng = 104.73548;
-  String address = 'Pakjo Ujung, Kec. Ilir Barat I, Kota Palembang, Sumatera Selatan 30259, Indonesia';
+  String address = '';
+
+  /// true setelah lokasi didapat dari GPS / EXIF / dipilih di peta.
+  bool hasLocation = false;
+
+  /// Sedang mencari lokasi GPS saat aplikasi dibuka.
+  bool locating = false;
   DateTime dateTime = DateTime.now();
   String dateFormat = 'dd/MM/yyyy';
   String mapStyle = 'osm'; // osm | sat
@@ -71,6 +78,7 @@ class StampState extends ChangeNotifier {
       : StampData(
           photo: photo!,
           miniMap: miniMap,
+          hasLocation: hasLocation,
           lat: lat,
           lng: lng,
           address: address,
@@ -101,6 +109,7 @@ class StampState extends ChangeNotifier {
   void setPos(double a, double b, {bool fromMap = false, bool geocode = true}) {
     lat = a;
     lng = b;
+    hasLocation = true;
     if (!fromMap) moveRequests.add((a, b));
     notifyListeners();
     _scheduleMiniMap();
@@ -122,26 +131,39 @@ class StampState extends ChangeNotifier {
     }
   }
 
-  Future<void> useMyLocation() async {
+  /// Ambil posisi GPS. [quiet] = tanpa pesan (dipakai saat aplikasi dibuka).
+  Future<bool> _gps({bool quiet = false, bool askPermission = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        toast('GPS mati. Nyalakan lokasi di HP.');
-        return;
+        if (!quiet) toast('GPS mati. Nyalakan lokasi di HP.');
+        return false;
       }
       var p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied && askPermission) p = await Geolocator.requestPermission();
       if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
-        toast('Izin lokasi ditolak.');
-        return;
+        if (!quiet) toast('Izin lokasi ditolak.');
+        return false;
       }
-      toast('Mencari lokasi Anda…');
+      if (!quiet) toast('Mencari lokasi Anda…');
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
       );
       setPos(pos.latitude, pos.longitude);
-    } catch (e) {
-      toast('Gagal mengambil lokasi.');
+      return true;
+    } catch (_) {
+      if (!quiet) toast('Gagal mengambil lokasi.');
+      return false;
     }
+  }
+
+  Future<void> useMyLocation() => _gps();
+
+  /// Saat aplikasi dibuka: kalau GPS aktif pakai lokasi sekarang,
+  /// kalau tidak biarkan kosong supaya pengguna memilih di peta.
+  Future<void> initLocation() async {
+    update(() => locating = true);
+    await _gps(quiet: true);
+    update(() => locating = false);
   }
 
   /* ---------- peta mini ---------- */

@@ -6,7 +6,8 @@ Peta memakai OpenStreetMap (tanpa API key).
 ## Fitur
 - Pilih foto dari galeri atau ambil dengan kamera. Lokasi & tanggal dari EXIF terisi otomatis
 - Pilih lokasi ala Grab/Gojek: pin tetap di tengah, geser peta. Bisa cari tempat atau pakai GPS HP
-- Alamat otomatis dari titik (Nominatim) dan bisa diedit
+- Alamat lengkap otomatis ala Google (jalan/No., kelurahan, Kec., Kota, provinsi + kode pos, negara; Plus Code kalau tidak ada nama jalan) dari Nominatim, bisa diedit
+- Saat dibuka: GPS aktif → lokasi sekarang; GPS mati → kosong, pengguna memilih di peta
 - Tanggal & jam bisa diubah, format tanggal bisa dipilih
 - Peta mini bulat jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
 - Kanvas tetap (3:4, 9:16, 1:1, 4:3) dengan foto Cover / Contain / Fill
@@ -33,7 +34,6 @@ flutter build apk --release
 
 ## Build APK di GitHub
 Setiap push ke `main`, workflow `.github/workflows/build-apk.yml` membangun APK, mengunggahnya sebagai artifact,
-membuat GitHub Release berisi `photogps.apk`, dan mengunggah APK ke temp.sh
-(link ada di catatan release dan ringkasan job, berlaku beberapa hari). Bisa juga dijalankan manual dari tab Actions.
+dan membuat GitHub Release berisi `photogps.apk`. Bisa juga dijalankan manual dari tab Actions.
 
 APK ditandatangani dengan debug key (cukup untuk dipasang langsung, belum untuk Play Store).

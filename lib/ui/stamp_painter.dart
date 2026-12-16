@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 class StampData {
   final ui.Image photo;
   final ui.Image? miniMap;
+  final bool hasLocation;
   final double lat, lng;
   final String address;
   final String dateText;
@@ -19,6 +20,7 @@ class StampData {
   const StampData({
     required this.photo,
     required this.miniMap,
+    this.hasLocation = true,
     required this.lat,
     required this.lng,
     required this.address,
@@ -136,7 +138,7 @@ void paintStamp(Canvas c, StampData d) {
   c.save();
   c.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: D / 2)));
   final mapRect = Rect.fromLTWH(mapX, mapY, D, D);
-  if (d.miniMap != null) {
+  if (d.miniMap != null && d.hasLocation) {
     final mm = d.miniMap!;
     c.drawImageRect(
       mm,
@@ -156,7 +158,7 @@ void paintStamp(Canvas c, StampData d) {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * s,
   );
-  drawPin(c, center, D * .26);
+  if (d.hasLocation) drawPin(c, center, D * .26);
 
   // teks
   final tx = mapX + D + 22 * s, tw = px + pw - 22 * s - tx;
@@ -167,7 +169,7 @@ void paintStamp(Canvas c, StampData d) {
   var fs = 29 * s;
   late TextPainter tp;
   while (true) {
-    tp = _text(d.address.trim(), fs, maxW: tw, align: TextAlign.center);
+    tp = _text(d.hasLocation ? d.address.trim() : 'Lokasi belum dipilih', fs, maxW: tw, align: TextAlign.center);
     if (tp.height <= addrBot - addrTop + fs * .25 || fs < 14 * s) break;
     fs *= .92;
   }
@@ -181,8 +183,8 @@ void paintStamp(Canvas c, StampData d) {
     p.paint(c, Offset(cx - p.width / 2, baseline - asc));
   }
 
-  centered('Lat: ${d.lat.toStringAsFixed(6)}', 28 * s, tx + tw * .25, row1);
-  centered('Long: ${d.lng.toStringAsFixed(6)}', 28 * s, tx + tw * .75, row1);
+  centered(d.hasLocation ? 'Lat: ${d.lat.toStringAsFixed(6)}' : 'Lat: -', 28 * s, tx + tw * .25, row1);
+  centered(d.hasLocation ? 'Long: ${d.lng.toStringAsFixed(6)}' : 'Long: -', 28 * s, tx + tw * .75, row1);
 
   final ic = 26 * s;
   void withIcon(double cx, String t, void Function(double x, double y) icon) {
