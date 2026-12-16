@@ -29,7 +29,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.state == null) st.initLocation();
     _sub = st.messages.stream.listen((m) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

@@ -24,13 +24,16 @@ class StampState extends ChangeNotifier {
   ui.Image? photo;
   String fileName = 'foto';
 
-  // Titik awal peta saja; belum dianggap lokasi terpilih (hasLocation).
+  // Lokasi default (permintaan pengguna). GPS tidak dipakai otomatis;
+  // ganti lewat peta, tombol GPS, atau EXIF foto.
   double lat = -3.042463;
-  double lng = 104.73548;
-  String address = '';
+  double lng = 104.735480;
+  String address =
+      'Jl.Putri Dayang Rindu No.1017, Keramasan, Kec. Kertapati, Kota Palembang, Sumatera Selatan 30259, Indonesia, '
+      'Kecamatan Kertapati, Sumatera Selatan 30259, Indonesia';
 
-  /// true setelah lokasi didapat dari GPS / EXIF / dipilih di peta.
-  bool hasLocation = false;
+  /// true kalau ada lokasi (default sudah terisi).
+  bool hasLocation = true;
 
   /// Sedang mencari lokasi GPS saat aplikasi dibuka.
   bool locating = false;
@@ -157,14 +160,6 @@ class StampState extends ChangeNotifier {
   }
 
   Future<void> useMyLocation() => _gps();
-
-  /// Saat aplikasi dibuka: kalau GPS aktif pakai lokasi sekarang,
-  /// kalau tidak biarkan kosong supaya pengguna memilih di peta.
-  Future<void> initLocation() async {
-    update(() => locating = true);
-    await _gps(quiet: true);
-    update(() => locating = false);
-  }
 
   /* ---------- peta mini ---------- */
   int _mapSeq = 0;

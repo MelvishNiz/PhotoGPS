@@ -7,7 +7,7 @@ Peta memakai OpenStreetMap (tanpa API key).
 - Pilih foto dari galeri atau ambil dengan kamera. Lokasi & tanggal dari EXIF terisi otomatis
 - Pilih lokasi ala Grab/Gojek: pin tetap di tengah, geser peta. Bisa cari tempat atau pakai GPS HP
 - Alamat lengkap otomatis ala Google (jalan/No., kelurahan, Kec., Kota, provinsi + kode pos, negara; Plus Code kalau tidak ada nama jalan) dari Nominatim, bisa diedit
-- Saat dibuka: GPS aktif → lokasi sekarang; GPS mati → kosong, pengguna memilih di peta
+- Lokasi default tetap (Jl. Putri Dayang Rindu No.1017, Keramasan, Palembang); GPS hanya dipakai saat tombol lokasi saya ditekan
 - Tanggal & jam bisa diubah, format tanggal bisa dipilih
 - Peta mini bulat jalan (OSM) atau satelit (Esri), atur zoom, ukuran dan gelap panel
 - Kanvas tetap (3:4, 9:16, 1:1, 4:3) dengan foto Cover / Contain / Fill
